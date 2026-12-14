@@ -43,7 +43,13 @@ ehthumbs.db
 ~$*.xlsx
 *.tmp
 
-# Models cache (auto-downloaded by script)
+# Models cache (auto-downloaded & exported by download_models.py)
 smart_helmet_pi/models/*.pt
+smart_helmet_pi/models/*_ncnn_model/
+smart_helmet_pi/models/piper/
 smart_helmet_pi/yolov8n.pt
 yolov8n.pt
+
+# Local runtime config / credentials (Gmail App Password & saved waypoints)
+smart_helmet_pi/email_config.json
+smart_helmet_pi/gps_waypoints.json

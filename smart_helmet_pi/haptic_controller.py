@@ -42,14 +42,35 @@ class HapticController:
                 for pin in unique_pins:
                     GPIO.setup(pin, GPIO.OUT, initial=GPIO.LOW)
                 
-                # Khởi tạo chân Còi Buzzer
-                GPIO.setup(config.PIN_BUZZER, GPIO.OUT, initial=GPIO.LOW)
+                # Khởi tạo chân Còi Buzzer (Dùng kỹ thuật Tri-State chống réo rò)
+                self._set_buzzer(False)
                 
                 mode_str = "4 Motor Rung Mắc Song Song (1x 2N2222 tại GPIO 17)" if config.MOTOR_MODE == 'PARALLEL' else "4 Motor Rung Độc Lập"
-                logger.info(f"Khởi tạo GPIO thành công. Chế độ: {mode_str}.")
+                buzz_mode = "Active-HIGH" if getattr(config, 'BUZZER_ACTIVE_HIGH', False) else "Active-LOW (Tri-State Silent)"
+                logger.info(f"Khởi tạo GPIO thành công. Chế độ: {mode_str}, Buzzer: {buzz_mode}.")
             except Exception as e:
                 logger.error(f"Lỗi cấu hình GPIO: {e}. Chuyển sang mô phỏng.")
                 self.is_hardware = False
+
+    def _set_buzzer(self, state: bool):
+        if not self.is_hardware:
+            return
+        try:
+            active_high = getattr(config, 'BUZZER_ACTIVE_HIGH', False)
+            if active_high:
+                GPIO.setup(config.PIN_BUZZER, GPIO.OUT)
+                GPIO.output(config.PIN_BUZZER, GPIO.HIGH if state else GPIO.LOW)
+            else:
+                # Active-LOW:
+                # - Khi BẬT: Output LOW (0V) -> Còi kêu to hết cỡ
+                # - Khi TẮT: Chuyển sang INPUT thả nổi không pull (PUD_OFF / True High-Z) -> triệt tiêu dòng rò!
+                if state:
+                    GPIO.setup(config.PIN_BUZZER, GPIO.OUT, initial=GPIO.LOW)
+                    GPIO.output(config.PIN_BUZZER, GPIO.LOW)
+                else:
+                    GPIO.setup(config.PIN_BUZZER, GPIO.IN, pull_up_down=GPIO.PUD_OFF)
+        except Exception as e:
+            logger.error(f"Lỗi điều khiển còi Buzzer: {e}")
 
     def _set_pin(self, target, state: bool):
         with self._lock:
@@ -58,7 +79,7 @@ class HapticController:
             if self.is_hardware:
                 try:
                     if target == 'BUZZER':
-                        GPIO.output(config.PIN_BUZZER, GPIO.HIGH if state else GPIO.LOW)
+                        self._set_buzzer(state)
                     else:
                         if config.MOTOR_MODE == 'PARALLEL':
                             # Nếu bất kỳ hướng nào bật -> Bật GPIO 17
@@ -131,19 +152,38 @@ class HapticController:
         """Rung toàn bộ cụm motor (Dùng khi cảnh báo khẩn cấp hoặc khởi động hệ thống)"""
         self.vibrate('FRONT', pattern="danger", duration=duration)
 
+    def stop_all(self):
+        """Dừng khẩn cấp toàn bộ rung và còi buzzer ngay lập tức"""
+        with self._lock:
+            for d in list(config.MOTOR_PINS.keys()):
+                self.active_status[d] = False
+            self.active_status['BUZZER'] = False
+            if self.is_hardware:
+                try:
+                    GPIO.output(config.PIN_MOTOR_PARALLEL, GPIO.LOW)
+                    self._set_buzzer(False)
+                except Exception as e:
+                    logger.error(f"Lỗi stop_all: {e}")
+
     def get_status(self):
         """Lấy trạng thái hiện tại của các motor để hiển thị lên Web Dashboard"""
         with self._lock:
             return self.active_status.copy()
 
     def cleanup(self):
-        """Dọn dẹp GPIO khi dừng chương trình"""
+        """Dọn dẹp GPIO khi dừng chương trình (giữ còi Active-LOW ở High-Z không để kêu lại khi thoát)"""
         for direction in config.MOTOR_PINS.keys():
             self._set_pin(direction, False)
         self._set_pin('BUZZER', False)
         if self.is_hardware:
             try:
-                GPIO.cleanup()
+                motor_pins = list(set(config.MOTOR_PINS.values()))
+                if getattr(config, 'BUZZER_ACTIVE_HIGH', False):
+                    GPIO.cleanup(motor_pins + [config.PIN_BUZZER])
+                else:
+                    # Chỉ cleanup motor, giữ chân Buzzer Active-LOW ở INPUT + PUD_OFF tránh bị kéo pull-down kêu lại
+                    GPIO.cleanup(motor_pins)
+                    GPIO.setup(config.PIN_BUZZER, GPIO.IN, pull_up_down=GPIO.PUD_OFF)
                 logger.info("Đã giải phóng an toàn tài nguyên GPIO.")
             except Exception as e:
                 logger.error(f"Lỗi khi cleanup GPIO: {e}")
