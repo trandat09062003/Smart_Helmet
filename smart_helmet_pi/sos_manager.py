@@ -1024,8 +1024,11 @@ class SOSManager:
         if getattr(config, 'TELEGRAM_BOT_TOKEN', '') and getattr(config, 'TELEGRAM_CHAT_ID', ''):
             try:
                 url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage"
-                requests.post(url, json={"chat_id": config.TELEGRAM_CHAT_ID, "text": msg}, timeout=5)
-                logger.info("Đã gửi thông báo SOS tới Telegram thành công.")
+                resp = requests.post(url, json={"chat_id": config.TELEGRAM_CHAT_ID, "text": msg}, timeout=5)
+                if resp.ok and resp.json().get("ok"):
+                    logger.info("Đã gửi thông báo SOS tới Telegram thành công.")
+                else:
+                    logger.error(f"Telegram từ chối gửi SOS ({resp.status_code}): {resp.text}")
             except Exception as e:
                 logger.error(f"Lỗi gửi Telegram SOS: {e}")
 

@@ -126,7 +126,9 @@ class EmailAlertManager:
             if not self.settings.get('smtp_user') and getattr(config, 'ALERT_SMTP_USER', ''):
                 self.settings['smtp_user'] = config.ALERT_SMTP_USER
             if not self.settings.get('smtp_pass') and getattr(config, 'ALERT_SMTP_PASS', ''):
-                self.settings['smtp_pass'] = config.ALERT_SMTP_PASS
+                self.settings['smtp_pass'] = str(config.ALERT_SMTP_PASS).replace(' ', '').strip()
+            else:
+                self.settings['smtp_pass'] = str(self.settings.get('smtp_pass', '')).replace(' ', '').strip()
             if not self.settings.get('to_email'):
                 self.settings['to_email'] = DEFAULT_ALERT_EMAILS
 
@@ -434,7 +436,7 @@ class EmailAlertManager:
         recipients = parse_recipient_emails(cfg.get('to_email', ''))
         to_addr_display = ", ".join(recipients)
         smtp_user = str(cfg.get('smtp_user', '')).strip()
-        smtp_pass = str(cfg.get('smtp_pass', '')).strip()
+        smtp_pass = str(cfg.get('smtp_pass', '')).replace(' ', '').strip()
         smtp_host = str(cfg.get('smtp_host', 'smtp.gmail.com')).strip()
         smtp_port = int(cfg.get('smtp_port', 465))
 

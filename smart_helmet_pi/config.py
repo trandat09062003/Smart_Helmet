@@ -360,8 +360,8 @@ BATTERY_EMPTY_VOLTAGE   = 6.4
 WEB_HOST = '0.0.0.0'
 WEB_PORT = 5000
 
-TELEGRAM_BOT_TOKEN = os.environ.get("SMART_HELMET_TG_TOKEN", "")
-TELEGRAM_CHAT_ID   = os.environ.get("SMART_HELMET_TG_CHAT_ID", "")
+TELEGRAM_BOT_TOKEN = os.environ.get("SMART_HELMET_TG_TOKEN", "9030543949:AAEWLbp9djbgJmENcKk5sBEg8i4pfibL4y4")
+TELEGRAM_CHAT_ID   = os.environ.get("SMART_HELMET_TG_CHAT_ID", "-5348321214")
 NTFY_TOPIC         = os.environ.get("SMART_HELMET_NTFY_TOPIC", "")
 NTFY_SERVER        = os.environ.get("SMART_HELMET_NTFY_SERVER", "https://ntfy.sh")
 SOS_WEBHOOK_URL    = os.environ.get("SMART_HELMET_SOS_WEBHOOK", "")
@@ -369,8 +369,8 @@ SOS_WEBHOOK_URL    = os.environ.get("SMART_HELMET_SOS_WEBHOOK", "")
 # Cấu hình gửi cảnh báo qua Gmail (kèm vị trí GPS, ảnh 3 camera, pin & trạng thái)
 ALERT_EMAIL_CONFIG_FILE    = os.path.join(os.path.dirname(__file__), 'email_config.json')
 ALERT_EMAIL_TO             = os.environ.get("SMART_HELMET_EMAIL_TO", "anhduiongktvn@gmail.com, trandat09062003@gmail.com")
-ALERT_SMTP_USER            = os.environ.get("SMART_HELMET_SMTP_USER", "")
-ALERT_SMTP_PASS            = os.environ.get("SMART_HELMET_SMTP_PASS", "")
+ALERT_SMTP_USER            = os.environ.get("SMART_HELMET_SMTP_USER", "dubbies09062003@gmail.com")
+ALERT_SMTP_PASS            = os.environ.get("SMART_HELMET_SMTP_PASS", "yfhiydfehdbrdkwu")
 ALERT_SMTP_HOST            = os.environ.get("SMART_HELMET_SMTP_HOST", "smtp.gmail.com")
 ALERT_SMTP_PORT            = int(os.environ.get("SMART_HELMET_SMTP_PORT", "465"))
 ALERT_EMAIL_DANGER_CD_SEC  = 60.0  # Giãn cách gửi Gmail cho cảnh báo NGUY HIỂM CAO (chống spam)
