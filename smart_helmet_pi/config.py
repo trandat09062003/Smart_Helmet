@@ -368,7 +368,7 @@ SOS_WEBHOOK_URL    = os.environ.get("SMART_HELMET_SOS_WEBHOOK", "")
 
 # Cấu hình gửi cảnh báo qua Gmail (kèm vị trí GPS, ảnh 3 camera, pin & trạng thái)
 ALERT_EMAIL_CONFIG_FILE    = os.path.join(os.path.dirname(__file__), 'email_config.json')
-ALERT_EMAIL_TO             = os.environ.get("SMART_HELMET_EMAIL_TO", "anhduiongktvn@gmail.com")
+ALERT_EMAIL_TO             = os.environ.get("SMART_HELMET_EMAIL_TO", "anhduiongktvn@gmail.com, trandat09062003@gmail.com")
 ALERT_SMTP_USER            = os.environ.get("SMART_HELMET_SMTP_USER", "")
 ALERT_SMTP_PASS            = os.environ.get("SMART_HELMET_SMTP_PASS", "")
 ALERT_SMTP_HOST            = os.environ.get("SMART_HELMET_SMTP_HOST", "smtp.gmail.com")

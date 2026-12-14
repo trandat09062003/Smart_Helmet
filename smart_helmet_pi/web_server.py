@@ -796,8 +796,8 @@ def create_app(camera_mgr, haptic_ctrl, sos_mgr, ai_detector, state_holder,
                             </div>
                             <div style="display:flex; flex-direction:column; gap:8px;">
                                 <div>
-                                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Gmail nhận cảnh báo</div>
-                                    <input class="field-input mono" id="mailTo" type="email" value="anhduiongktvn@gmail.com" placeholder="anhduiongktvn@gmail.com">
+                                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Gmail nhận cảnh báo (nhiều địa chỉ cách nhau bằng dấu phẩy)</div>
+                                    <input class="field-input mono" id="mailTo" type="text" value="anhduiongktvn@gmail.com, trandat09062003@gmail.com" placeholder="anhduiongktvn@gmail.com, trandat09062003@gmail.com">
                                 </div>
                                 <div>
                                     <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">Gmail gửi (SMTP)</div>

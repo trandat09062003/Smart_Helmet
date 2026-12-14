@@ -33,6 +33,27 @@ CAM_LABELS_VN = {
 }
 
 
+DEFAULT_ALERT_EMAILS = "anhduiongktvn@gmail.com, trandat09062003@gmail.com"
+
+
+def parse_recipient_emails(raw) -> list:
+    """Tách danh sách nhiều địa chỉ Gmail ngăn cách bằng dấu phẩy hoặc chấm phẩy."""
+    if not raw:
+        return []
+    if isinstance(raw, (list, tuple)):
+        parts = [str(x).strip() for x in raw]
+    else:
+        parts = str(raw).replace(';', ',').replace('\n', ',').split(',')
+    out = []
+    seen = set()
+    for p in parts:
+        addr = p.strip()
+        if addr and '@' in addr and addr.lower() not in seen:
+            seen.add(addr.lower())
+            out.append(addr)
+    return out
+
+
 class EmailAlertManager:
     def __init__(self, camera_mgr=None, state_holder=None, system_monitor=None, sos_mgr=None, gps_nav=None, config_path: str = None):
         self.camera_mgr = camera_mgr
@@ -51,7 +72,7 @@ class EmailAlertManager:
 
         self.settings = {
             'enabled': True,
-            'to_email': getattr(config, 'ALERT_EMAIL_TO', 'anhduiongktvn@gmail.com') or 'anhduiongktvn@gmail.com',
+            'to_email': getattr(config, 'ALERT_EMAIL_TO', DEFAULT_ALERT_EMAILS) or DEFAULT_ALERT_EMAILS,
             'smtp_user': getattr(config, 'ALERT_SMTP_USER', ''),
             'smtp_pass': getattr(config, 'ALERT_SMTP_PASS', ''),
             'smtp_host': getattr(config, 'ALERT_SMTP_HOST', 'smtp.gmail.com'),
@@ -107,7 +128,7 @@ class EmailAlertManager:
             if not self.settings.get('smtp_pass') and getattr(config, 'ALERT_SMTP_PASS', ''):
                 self.settings['smtp_pass'] = config.ALERT_SMTP_PASS
             if not self.settings.get('to_email'):
-                self.settings['to_email'] = 'anhduiongktvn@gmail.com'
+                self.settings['to_email'] = DEFAULT_ALERT_EMAILS
 
             if self.is_configured():
                 self.last_status_vn = f"Sẵn sàng gửi tới {self.settings['to_email']}"
@@ -131,7 +152,7 @@ class EmailAlertManager:
         with self._lock:
             return bool(
                 self.settings.get('enabled', True)
-                and str(self.settings.get('to_email', '')).strip()
+                and len(parse_recipient_emails(self.settings.get('to_email', ''))) > 0
                 and str(self.settings.get('smtp_user', '')).strip()
                 and str(self.settings.get('smtp_pass', '')).strip()
             )
@@ -141,7 +162,9 @@ class EmailAlertManager:
             if 'enabled' in data:
                 self.settings['enabled'] = bool(data['enabled'])
             if 'to_email' in data and str(data['to_email']).strip():
-                self.settings['to_email'] = str(data['to_email']).strip()
+                recips = parse_recipient_emails(data['to_email'])
+                if recips:
+                    self.settings['to_email'] = ", ".join(recips)
             if 'smtp_user' in data:
                 self.settings['smtp_user'] = str(data['smtp_user']).strip()
             if 'smtp_pass' in data and str(data['smtp_pass']).strip():
@@ -177,7 +200,8 @@ class EmailAlertManager:
             return {
                 'enabled': bool(self.settings.get('enabled', True)),
                 'configured': self.is_configured(),
-                'to_email': self.settings.get('to_email', 'anhduiongktvn@gmail.com'),
+                'to_email': self.settings.get('to_email', DEFAULT_ALERT_EMAILS),
+                'to_emails': parse_recipient_emails(self.settings.get('to_email', DEFAULT_ALERT_EMAILS)),
                 'smtp_user': self.settings.get('smtp_user', ''),
                 'has_password': bool(str(self.settings.get('smtp_pass', '')).strip()),
                 'smtp_host': self.settings.get('smtp_host', 'smtp.gmail.com'),
@@ -407,7 +431,8 @@ class EmailAlertManager:
         with self._lock:
             cfg = dict(self.settings)
 
-        to_addr = str(cfg.get('to_email', '')).strip()
+        recipients = parse_recipient_emails(cfg.get('to_email', ''))
+        to_addr_display = ", ".join(recipients)
         smtp_user = str(cfg.get('smtp_user', '')).strip()
         smtp_pass = str(cfg.get('smtp_pass', '')).strip()
         smtp_host = str(cfg.get('smtp_host', 'smtp.gmail.com')).strip()
@@ -415,10 +440,10 @@ class EmailAlertManager:
 
         if not cfg.get('enabled', True):
             return False, "Tính năng gửi Gmail đang tắt."
-        if not to_addr:
-            return False, "Chưa thiết lập địa chỉ Gmail nhận."
+        if not recipients:
+            return False, "Chưa thiết lập địa chỉ Gmail nhận hợp lệ."
         if not smtp_user or not smtp_pass:
-            err = f"Chưa nhập Gmail gửi hoặc Mật khẩu ứng dụng (App Password) để gửi tới {to_addr}."
+            err = f"Chưa nhập Gmail gửi hoặc Mật khẩu ứng dụng (App Password) để gửi tới {to_addr_display}."
             with self._lock:
                 self.last_error = err
                 self.last_status_vn = err
@@ -449,7 +474,7 @@ class EmailAlertManager:
             extra_object=extra_object,
             snapshots=snapshots,
             from_addr=smtp_user,
-            to_addr=to_addr,
+            to_addr=to_addr_display,
         )
 
         with self._send_lock:
@@ -460,17 +485,17 @@ class EmailAlertManager:
                 if smtp_port == 465:
                     with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15, context=ctx) as server:
                         server.login(smtp_user, smtp_pass)
-                        server.sendmail(smtp_user, [to_addr], msg.as_string())
+                        server.sendmail(smtp_user, recipients, msg.as_string())
                 else:
                     with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
                         server.ehlo()
                         server.starttls(context=ctx)
                         server.ehlo()
                         server.login(smtp_user, smtp_pass)
-                        server.sendmail(smtp_user, [to_addr], msg.as_string())
+                        server.sendmail(smtp_user, recipients, msg.as_string())
 
                 now = time.time()
-                ok_msg = f"Đã gửi Gmail [{event_type}] kèm {len(snapshots)} ảnh camera tới {to_addr} lúc {time.strftime('%H:%M:%S')}."
+                ok_msg = f"Đã gửi Gmail [{event_type}] kèm {len(snapshots)} ảnh camera tới {to_addr_display} lúc {time.strftime('%H:%M:%S')}."
                 with self._lock:
                     self.last_sent_time = now
                     self.last_event_type = event_type
@@ -482,7 +507,7 @@ class EmailAlertManager:
                 logger.info(f"[GMAIL OK] {ok_msg}")
                 return True, ok_msg
             except Exception as e:
-                err_msg = f"Lỗi gửi Gmail tới {to_addr}: {e}"
+                err_msg = f"Lỗi gửi Gmail tới {to_addr_display}: {e}"
                 with self._lock:
                     self.last_error = str(e)
                     self.last_status_vn = err_msg
