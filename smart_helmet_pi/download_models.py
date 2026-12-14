@@ -91,6 +91,7 @@ def export_all_ncnn():
     export_plan = [
         ("yolov8n.pt", 320),
         ("yolov8n-oiv7.pt", 320),
+        ("indoor_custom.pt", 320),
         ("pothole_yolov8.pt", 256),
         ("vnd_currency.pt", 320),
     ]

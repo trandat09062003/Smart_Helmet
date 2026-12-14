@@ -46,6 +46,12 @@ ehthumbs.db
 # Models cache (auto-downloaded & exported by download_models.py)
 smart_helmet_pi/models/*.pt
 smart_helmet_pi/models/*_ncnn_model/
+!smart_helmet_pi/models/indoor_custom.pt
+!smart_helmet_pi/models/indoor_custom_ncnn_model/
+!smart_helmet_pi/models/indoor_custom_ncnn_model/metadata.yaml
+!smart_helmet_pi/models/indoor_custom_ncnn_model/model.ncnn.bin
+!smart_helmet_pi/models/indoor_custom_ncnn_model/model.ncnn.param
+!smart_helmet_pi/models/indoor_custom_ncnn_model/model_ncnn.py
 smart_helmet_pi/models/piper/
 smart_helmet_pi/yolov8n.pt
 yolov8n.pt

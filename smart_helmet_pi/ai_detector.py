@@ -709,6 +709,7 @@ OIV7_INDOOR_MAP = {
     'Book':              'book',
     'Pen':               'pen',
     'Pencil case':       'pen',
+    'Ruler':             'ruler',
     'Scissors':          'scissors',
     'Toothbrush':        'toothbrush',
     # Hộp / đồ y tế / gia dụng
@@ -794,6 +795,9 @@ class AIDetector:
         self.pothole_model = None
         self.pothole_imgsz = int(getattr(config, 'POTHOLE_IMG_SIZE', 256))
         self._pothole_load_tried = False
+        self.indoor_custom_model = None
+        self.indoor_custom_imgsz = int(getattr(config, 'AI_IMG_SIZE', 320))
+        self._indoor_custom_load_tried = False
         self._front_aux_tick = 0
 
         self.trackers = {}
@@ -941,6 +945,20 @@ class AIDetector:
             int(getattr(config, 'POTHOLE_IMG_SIZE', 256))
         )
         return self.pothole_model is not None
+
+    def _ensure_indoor_custom(self):
+        if self.indoor_custom_model is not None:
+            return True
+        if self._indoor_custom_load_tried:
+            return False
+        self._indoor_custom_load_tried = True
+        self.indoor_custom_model, _, self.indoor_custom_imgsz = self._load_yolo_prefer_ncnn(
+            getattr(config, 'INDOOR_CUSTOM_NCNN_MODEL_PATH', ''),
+            getattr(config, 'INDOOR_CUSTOM_MODEL_PATH', ''),
+            "YOLOv8n-IndoorCustom (Đồ dùng fine-tune)",
+            int(getattr(config, 'AI_IMG_SIZE', 320))
+        )
+        return self.indoor_custom_model is not None
 
     def preprocess_frame(self, frame: np.ndarray) -> np.ndarray:
         """
@@ -1336,8 +1354,8 @@ class AIDetector:
         )
         return rs, rl, dl, rsn
 
-    def _append_dedup_det(self, raw_dets: list, new_det: dict, cross_class_iou: float = 0.52):
-        """Khử trùng lặp NMS cả trong cùng 1 lớp lẫn giữa 2 model COCO + OIV7 khi hộp phủ chồng mạnh."""
+    def _append_dedup_det(self, raw_dets: list, new_det: dict, cross_class_iou: float = 0.52, prefer_new: bool = False):
+        """Khử trùng lặp NMS cả trong cùng 1 lớp lẫn giữa các model khi hộp phủ chồng mạnh."""
         for existing in raw_dets:
             iou = compute_iou(existing['bbox'], new_det['bbox'])
             same_or_compat = (
@@ -1345,7 +1363,9 @@ class AIDetector:
                 or _classes_track_compatible(existing['class_name'], new_det['class_name'])
             )
             if (same_or_compat and iou >= 0.42) or (iou >= cross_class_iou):
-                if new_det['conf'] > existing['conf'] + 0.04:
+                if prefer_new and new_det['conf'] >= existing['conf'] - 0.12:
+                    existing.update(new_det)
+                elif new_det['conf'] > existing['conf'] + 0.04:
                     existing.update(new_det)
                 return
         raw_dets.append(new_det)
@@ -1449,6 +1469,36 @@ class AIDetector:
                         logger.debug(f"Lỗi OIV7 traffic helper: {e}")
 
         elif context_mode == 'INDOOR_DAILY':
+            if self._ensure_indoor_custom():
+                cust_conf = float(getattr(config, 'INDOOR_CUSTOM_CONF_THRESHOLD', 0.35))
+                try:
+                    res = self.indoor_custom_model.predict(
+                        source=proc_frame, conf=cust_conf, iou=0.45, agnostic_nms=True, verbose=False, imgsz=self.indoor_custom_imgsz
+                    )
+                    for r in res:
+                        for box in r.boxes:
+                            cls_name = str(self.indoor_custom_model.names[int(box.cls[0])])
+                            x1, y1, x2, y2 = map(int, box.xyxy[0])
+                            x1, y1 = max(0, x1), max(0, y1)
+                            x2, y2 = min(w - 1, x2), min(h - 1, y2)
+                            if x2 <= x1 + 6 or y2 <= y1 + 6:
+                                continue
+                            area_ratio = ((x2 - x1) * (y2 - y1)) / frame_area
+                            conf_val = float(box.conf[0])
+                            if area_ratio > 0.90 and conf_val < 0.45:
+                                continue
+                            self._append_dedup_det(raw_dets, {
+                                'class_name': cls_name,
+                                'conf': conf_val,
+                                'bbox': (x1, y1, x2, y2),
+                                'area_ratio': area_ratio,
+                                'motion_energy': 0.0,
+                                'az_deg': self._compute_azimuth(cam_source, x1, x2, w),
+                                'dist_m': self._estimate_distance_m(cls_name, (x1, y1, x2, y2), w, h)
+                            }, cross_class_iou=0.45, prefer_new=True)
+                except Exception as e:
+                    logger.debug(f"Lỗi indoor_custom detector: {e}")
+
             if self._ensure_oiv7():
                 oiv_conf = float(getattr(config, 'INDOOR_CONF_THRESHOLD', 0.23))
                 try:

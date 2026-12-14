@@ -1,0 +1,25 @@
+description: Ultralytics indoor_custom model trained on C:\Users\DELL\.gemini\antigravity\brain\7126e46b-404f-4a5a-9758-ea4b61b760e3\scratch\indoor_dataset\data.yaml
+author: Ultralytics
+date: '2026-12-14T15:35:33.216229'
+version: 8.4.54
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+batch: 1
+imgsz:
+- 320
+- 320
+names:
+  0: pen
+  1: ruler
+  2: backpack
+  3: chopsticks
+  4: bowl
+  5: cup
+  6: kettle
+args:
+  batch: 1
+  half: false
+channels: 3
+end2end: false

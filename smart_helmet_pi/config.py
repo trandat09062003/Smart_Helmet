@@ -117,6 +117,8 @@ OIV7_MODEL_PATH        = os.path.join(MODELS_DIR, 'yolov8n-oiv7.pt')
 OIV7_NCNN_MODEL_PATH   = os.path.join(MODELS_DIR, 'yolov8n-oiv7_ncnn_model')
 POTHOLE_MODEL_PATH     = os.path.join(MODELS_DIR, 'pothole_yolov8.pt')
 POTHOLE_NCNN_MODEL_PATH= os.path.join(MODELS_DIR, 'pothole_yolov8_ncnn_model')
+INDOOR_CUSTOM_MODEL_PATH      = os.path.join(MODELS_DIR, 'indoor_custom.pt')
+INDOOR_CUSTOM_NCNN_MODEL_PATH = os.path.join(MODELS_DIR, 'indoor_custom_ncnn_model')
 CURRENCY_MODEL_PATH    = os.path.join(MODELS_DIR, 'vnd_currency.pt')
 CURRENCY_NCNN_MODEL_PATH = os.path.join(MODELS_DIR, 'vnd_currency_ncnn_model')
 
@@ -124,7 +126,7 @@ DEFAULT_CONTEXT_MODE       = 'TRAFFIC_OUTDOOR'
 ENABLE_POTHOLE_DETECTOR    = True
 ENABLE_OIV7_TRAFFIC_HELPER = True
 ENABLE_ROAD_ANALYZER       = True
-CURRENCY_POLYMER_ONLY      = False  # Hỗ trợ đủ cả 9 mệnh giá VN (1k, 2k, 5k, 10k, 20k, 50k, 100k, 200k, 500k)
+CURRENCY_POLYMER_ONLY      = True   # Chỉ nhận diện tiền Polymer (10k, 20k, 50k, 100k, 200k, 500k)
 CURRENCY_IMG_SIZE          = 320
 
 # Giọng nói Tiếng Việt Neural Offline (Piper TTS - giọng người thật tự nhiên, fallback espeak-ng)
@@ -137,6 +139,7 @@ CONFIDENCE_THRESHOLD       = 0.30   # Ngưỡng chuẩn cho đối tượng tổ
 TRAFFIC_CONF_THRESHOLD     = 0.25   # Ngưỡng nhạy cho Người & Phương tiện (3-10m không bỏ sót)
 CLASS_IDENTIFY_CONF_THRESHOLD = 0.50 # Ngưỡng tin cậy để gọi đích danh Người/Ô tô/Xe máy... (dưới ngưỡng này gọi là 'Vật thể đang chuyển động tới')
 INDOOR_CONF_THRESHOLD      = 0.23   # Ngưỡng nhạy cho Đồ dùng hàng ngày trong nhà (COCO + OIV7)
+INDOOR_CUSTOM_CONF_THRESHOLD = 0.35 # Ngưỡng cho model fine-tune đồ dùng cá nhân (bút, thước, cặp, đũa, bát, chén, ấm)
 CLOSE_RANGE_CONF_THRESHOLD = 0.22   # Ngưỡng nhạy cho vật thể lớn ở cự ly gần (>= 30% khung)
 POTHOLE_CONF_THRESHOLD     = 0.38   # Ngưỡng phát hiện hố / ổ gà trên ROI mặt đường đã crop
 OIV7_CONF_THRESHOLD        = 0.25   # Ngưỡng phát hiện đồ dùng hàng ngày & bậc thềm / cột điện
@@ -171,7 +174,7 @@ VIETNAMESE_LABELS = {
     'chopsticks': 'Đũa', 'medicine_box': 'Đồ y tế / Thuốc', 'keys': 'Chìa khóa',
     'glasses': 'Kính mắt', 'box': 'Hộp / Thùng', 'can': 'Lon / Hộp thiếc',
     'lamp': 'Đèn', 'fan': 'Quạt', 'pillow': 'Gối', 'towel': 'Khăn',
-    'pen': 'Bút', 'headphones': 'Tai nghe', 'watch': 'Đồng hồ đeo tay',
+    'pen': 'Bút', 'ruler': 'Thước kẻ', 'headphones': 'Tai nghe', 'watch': 'Đồng hồ đeo tay',
     'plate': 'Đĩa', 'kettle': 'Ấm nước', 'footwear': 'Giày / Dép',
     'power_outlet': 'Ổ cắm điện', 'light_switch': 'Công tắc đèn',
     'soap_dispenser': 'Bình xà phòng', 'bag': 'Túi / Cặp',
@@ -200,7 +203,7 @@ HUD_ASCII_LABELS = {
     'crosswalk': 'VACH SANG DUONG', 'door': 'CUA RA VAO',
     'chopsticks': 'DUA', 'medicine_box': 'DO Y TE', 'keys': 'CHIA KHOA',
     'glasses': 'KINH MAT', 'box': 'HOP', 'can': 'LON', 'lamp': 'DEN',
-    'fan': 'QUAT', 'pillow': 'GOI', 'towel': 'KHAN', 'pen': 'BUT',
+    'fan': 'QUAT', 'pillow': 'GOI', 'towel': 'KHAN', 'pen': 'BUT', 'ruler': 'THUOC KE',
     'headphones': 'TAI NGHE', 'watch': 'DONG HO TAY', 'plate': 'DIA',
     'kettle': 'AM NUOC', 'footwear': 'GIAY DEP', 'power_outlet': 'O CAM DIEN',
     'light_switch': 'CONG TAC', 'soap_dispenser': 'BINH XA PHONG', 'bag': 'TUI / CAP',
@@ -216,7 +219,7 @@ ROAD_HAZARD_CLASSES = {'pothole', 'stairs', 'utility_pole'}
 DAILY_ESSENTIAL_CLASSES = {
     # Đồ cầm tay / cá nhân / bàn ăn / sinh hoạt hàng ngày
     'bottle', 'cup', 'wine glass', 'bowl', 'plate', 'chopsticks', 'spoon', 'fork', 'knife',
-    'kettle', 'can', 'box', 'medicine_box', 'keys', 'glasses', 'watch', 'pen',
+    'kettle', 'can', 'box', 'medicine_box', 'keys', 'glasses', 'watch', 'pen', 'ruler',
     'cell phone', 'laptop', 'keyboard', 'mouse', 'remote', 'tv', 'headphones',
     'book', 'clock', 'scissors', 'toothbrush', 'hair drier', 'towel', 'pillow',
     'soap_dispenser', 'umbrella', 'backpack', 'handbag', 'suitcase', 'bag', 'footwear',
@@ -235,7 +238,7 @@ LARGE_OBSTACLE_CLASSES = {
 # Vẫn nhận diện hiển thị rõ tên trên khung hình nhưng KHÔNG gây báo động giả khi đứng yên bên cạnh!
 SMALL_OBJECT_CLASSES = {
     'backpack', 'suitcase', 'handbag',
-    'bottle', 'wine glass', 'cup', 'fork', 'spoon', 'bowl', 'banana', 'apple',
+    'bottle', 'wine glass', 'cup', 'fork', 'spoon', 'bowl', 'chopsticks', 'pen', 'ruler', 'kettle', 'banana', 'apple',
     'sandwich', 'orange', 'broccoli', 'carrot', 'hot dog', 'pizza', 'donut', 'cake',
     'laptop', 'mouse', 'remote', 'keyboard', 'cell phone', 'book', 'clock', 'vase',
     'teddy bear', 'hair drier', 'toothbrush', 'tie', 'umbrella', 'frisbee',
@@ -255,7 +258,7 @@ OBJECT_REAL_HEIGHT_M = {
     'pothole': 0.30, 'stairs': 0.55, 'utility_pole': 2.20, 'door': 2.00,
     'chopsticks': 0.24, 'medicine_box': 0.12, 'keys': 0.08, 'glasses': 0.06,
     'box': 0.22, 'can': 0.13, 'lamp': 0.38, 'fan': 0.85, 'pillow': 0.22,
-    'towel': 0.35, 'pen': 0.15, 'headphones': 0.19, 'watch': 0.05,
+    'towel': 0.35, 'pen': 0.15, 'ruler': 0.25, 'headphones': 0.19, 'watch': 0.05,
     'plate': 0.05, 'kettle': 0.22, 'footwear': 0.14, 'power_outlet': 0.11,
     'light_switch': 0.11, 'soap_dispenser': 0.18, 'bag': 0.38,
     'bowl': 0.09, 'spoon': 0.18, 'fork': 0.18, 'remote': 0.18,
@@ -275,7 +278,7 @@ OBJECT_REAL_WIDTH_M = {
     'pothole': 0.65, 'stairs': 1.10, 'utility_pole': 0.28, 'door': 0.90,
     'chopsticks': 0.04, 'medicine_box': 0.10, 'keys': 0.06, 'glasses': 0.15,
     'box': 0.28, 'can': 0.07, 'lamp': 0.22, 'fan': 0.42, 'pillow': 0.45,
-    'towel': 0.32, 'pen': 0.02, 'headphones': 0.17, 'watch': 0.05,
+    'towel': 0.32, 'pen': 0.02, 'ruler': 0.04, 'headphones': 0.17, 'watch': 0.05,
     'plate': 0.24, 'kettle': 0.18, 'footwear': 0.26, 'power_outlet': 0.11,
     'light_switch': 0.09, 'soap_dispenser': 0.08, 'bag': 0.34,
     'bowl': 0.16, 'spoon': 0.04, 'fork': 0.03, 'remote': 0.05,
